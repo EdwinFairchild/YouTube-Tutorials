@@ -1,0 +1,287 @@
+{
+  "schema": "bkpt.system-design.v1",
+  "name": "ARM Fault Tutorial - Code Structure",
+  "root": { "id": "root", "revision": "1" },
+  "definitions": [
+    {
+      "id": "root",
+      "revision": "1",
+      "label": "Sensor Node Firmware",
+      "display": {
+        "kind": "product",
+        "stages": [
+          { "id": "boot", "label": "Boot & LED setup" },
+          { "id": "state", "label": "Shared state" },
+          { "id": "run", "label": "Main loop & dispatch" },
+          { "id": "cfg", "label": "Fault config" }
+        ],
+        "stage_of": {
+          "led": "boot",
+          "shared": "state",
+          "loop": "run",
+          "cfg": "cfg"
+        }
+      },
+      "contacts": [],
+      "relations": [],
+      "slots": [
+        { "id": "led", "label": "LED (PA5)", "definition": { "id": "led_driver", "revision": "1" } },
+        { "id": "shared", "label": "Shared state", "definition": { "id": "shared_state", "revision": "1" } },
+        { "id": "loop", "label": "Main loop / demo dispatch", "definition": { "id": "dispatch", "revision": "1" } },
+        { "id": "cfg", "label": "Fault config (declared)", "definition": { "id": "configure_faults_ext", "revision": "1" } }
+      ]
+    },
+    {
+      "id": "led_driver",
+      "revision": "1",
+      "label": "LED enable & toggle",
+      "display": { "kind": "driver" },
+      "contacts": [
+        { "id": "pa5", "label": "PA5 output" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "shared_state",
+      "revision": "1",
+      "label": "Shared globals",
+      "display": { "kind": "state" },
+      "contacts": [
+        { "id": "trigger", "label": "trigger" },
+        { "id": "result", "label": "result" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "dispatch",
+      "revision": "1",
+      "label": "Main loop & demo dispatcher",
+      "display": {
+        "kind": "dispatcher",
+        "stages": [
+          { "id": "poll", "label": "Poll trigger" },
+          { "id": "idle", "label": "Idle (led blink)" },
+          { "id": "run", "label": "Run selected job" }
+        ],
+        "stage_of": {
+          "fault_ready": "poll",
+          "toggle": "idle",
+          "run_demo": "run"
+        }
+      },
+      "contacts": [
+        { "id": "request", "label": "request" }
+      ],
+      "relations": [],
+      "slots": [
+        { "id": "fault_ready", "label": "fault_ready()", "definition": { "id": "fault_ready", "revision": "1" } },
+        { "id": "toggle", "label": "toggle_led()", "definition": { "id": "toggle_led", "revision": "1" } },
+        { "id": "run_demo", "label": "run_demo()", "definition": { "id": "run_demo", "revision": "1" } }
+      ]
+    },
+    {
+      "id": "fault_ready",
+      "revision": "1",
+      "label": "fault_ready - read trigger",
+      "display": { "kind": "function" },
+      "contacts": [ { "id": "out", "label": "trigger value" } ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "toggle_led",
+      "revision": "1",
+      "label": "toggle_led - blink PA5",
+      "display": { "kind": "function" },
+      "contacts": [ { "id": "out", "label": "PA5 toggle" } ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "run_demo",
+      "revision": "1",
+      "label": "run_demo - job dispatch",
+      "display": { "kind": "dispatcher" },
+      "contacts": [
+        { "id": "request", "label": "request" },
+        { "id": "out", "label": "result" }
+      ],
+      "relations": [],
+      "slots": [
+        { "id": "check_version", "label": "check_firmware_version()", "definition": { "id": "check_firmware_version", "revision": "1" } },
+        { "id": "average", "label": "sensor_read_average()", "definition": { "id": "sensor_read_average", "revision": "1" } },
+        { "id": "decode", "label": "decode_timestamp()", "definition": { "id": "decode_timestamp", "revision": "1" } },
+        { "id": "latest", "label": "read_latest_sample()", "definition": { "id": "read_latest_sample", "revision": "1" } },
+        { "id": "log", "label": "log_temperature()", "definition": { "id": "log_temperature", "revision": "1" } },
+        { "id": "restore", "label": "restore_callback()", "definition": { "id": "restore_callback", "revision": "1" } },
+        { "id": "update", "label": "run_update()", "definition": { "id": "run_update", "revision": "1" } },
+        { "id": "sample", "label": "sample_task()", "definition": { "id": "sample_task", "revision": "1" } },
+        { "id": "battery", "label": "measure_battery()", "definition": { "id": "measure_battery", "revision": "1" } },
+        { "id": "history", "label": "unpack_history()", "definition": { "id": "unpack_history", "revision": "1" } }
+      ]
+    },
+    {
+      "id": "check_firmware_version",
+      "revision": "1",
+      "label": "check_firmware_version",
+      "display": { "kind": "function" },
+      "contacts": [ { "id": "version", "label": "version" } ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "sensor_read_average",
+      "revision": "1",
+      "label": "sensor_read_average",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "out", "label": "average" }
+      ],
+      "relations": [],
+      "slots": [
+        { "id": "read", "label": "sensor_read()", "definition": { "id": "sensor_read", "revision": "1" } }
+      ]
+    },
+    {
+      "id": "sensor_read",
+      "revision": "1",
+      "label": "sensor_read - read one channel",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "channel", "label": "channel" },
+        { "id": "out", "label": "reading" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "decode_timestamp",
+      "revision": "1",
+      "label": "decode_timestamp",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "packet", "label": "packet" },
+        { "id": "out", "label": "timestamp" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "read_latest_sample",
+      "revision": "1",
+      "label": "read_latest_sample",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "buffer", "label": "*buffer" },
+        { "id": "out", "label": "sample" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "log_temperature",
+      "revision": "1",
+      "label": "log_temperature",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "cursor", "label": "*write_cursor" },
+        { "id": "temperature", "label": "temperature" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "restore_callback",
+      "revision": "1",
+      "label": "restore_callback",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "addr", "label": "saved_address" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "run_update",
+      "revision": "1",
+      "label": "run_update",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "entry", "label": "entry_point" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "sample_task",
+      "revision": "1",
+      "label": "sample_task",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "buffer", "label": "*buffer" },
+        { "id": "out", "label": "result" }
+      ],
+      "relations": [],
+      "slots": [
+        { "id": "latest", "label": "read_latest_sample()", "definition": { "id": "read_latest_sample", "revision": "1" } }
+      ]
+    },
+    {
+      "id": "measure_battery",
+      "revision": "1",
+      "label": "measure_battery",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "adc", "label": "adc" },
+        { "id": "offset", "label": "*offset" },
+        { "id": "out", "label": "battery_voltage" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "unpack_history",
+      "revision": "1",
+      "label": "unpack_history",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "count", "label": "count" },
+        { "id": "out", "label": "result" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "send_notification",
+      "revision": "1",
+      "label": "send_notification",
+      "display": { "kind": "function" },
+      "contacts": [
+        { "id": "out", "label": "result = 1" }
+      ],
+      "relations": [],
+      "slots": []
+    },
+    {
+      "id": "configure_faults_ext",
+      "revision": "1",
+      "label": "configure_faults (declared here)",
+      "display": { "kind": "external" },
+      "contacts": [],
+      "relations": [],
+      "slots": []
+    }
+  ],
+  "evidence": {
+    "main.c": {
+      "origin": "exact_import",
+      "review": "accepted",
+      "source": "main.c",
+      "locator": "whole file",
+      "sha256": "818F94E45DCD8664D247A738E5FBC6198BEA3473CD333998828CEDF4BC93391E"
+    }
+  },
+  "states": []
+}

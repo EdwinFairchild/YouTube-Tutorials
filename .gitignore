@@ -1,0 +1,38 @@
+# Private presenter material and local settings
+README-presenter.md
+.bkpt/
+.env
+.env.*
+!.env.example
+CMakeUserPresets.json
+
+# CMake, Ninja and compiler output
+build/
+build-*/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+build.ninja
+.ninja_deps
+.ninja_log
+*.o
+*.obj
+*.elf
+*.map
+*.hex
+*.bin
+
+# Editors and operating systems
+.vs/
+.idea/
+*.swp
+*.user
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local review state and links tied to the original checkout
+*.system.bkpt-changes.json
+/Arm-Faults/system-graph/*.system.links.json
