@@ -1,30 +1,15 @@
 #include <stdint.h>
+#include "board.h"
 
 #define SENSOR_TIMEOUT 0xFFFFU
 
 volatile uint32_t trigger;
 volatile uint32_t result;
-
+volatile uint32_t counter  = 0;
 volatile uint16_t samples[] = {SENSOR_TIMEOUT, SENSOR_TIMEOUT, SENSOR_TIMEOUT};
 volatile uint32_t capture_address = 0x20100000;
-volatile uint32_t record_count = 0x01000000;
 volatile float battery_voltage;
 
-//led addressesss
-#define RCC_AHB2ENR (*(volatile unsigned int *)0x4002104C)
-#define GPIOA_MODER (*(volatile unsigned int *)0x48000000)
-#define GPIOA_ODR   (*(volatile unsigned int *)0x48000014)
-
-void enable_led(void){
-    // Enable GPIOA clock
-    RCC_AHB2ENR |= (1U << 0);
-    (void)RCC_AHB2ENR; // Clock enable delay
-
-    // Configure PA5 as output (bits 11:10 = 01)
-    GPIOA_MODER &= ~(3U << 10);
-    GPIOA_MODER |=  (1U << 10);
-
-}
 static uint16_t sensor_read(unsigned channel)
 {
     return samples[channel];
@@ -66,13 +51,15 @@ static void log_temperature(uint32_t *write_cursor, uint32_t temperature)
 
 static void check_firmware_version(unsigned version)
 {
+    // Case 1: undefined instruction.
+    // Case 8: UsageFault is disabled, so it escalates to HardFault.
     if (version > 3)
-        __builtin_trap();  // Case 1: undefined instruction. Case 8: UsageFault is disabled, so it escalates to HardFault.
+        __builtin_trap();  //this is a built in function to  trigger halt
 }
 
 static void send_notification(void)
 {
-    result = 1;
+    result = 0;
 }
 
 static void restore_callback(uintptr_t saved_address)
@@ -100,12 +87,6 @@ static void measure_battery(uint16_t adc, const float *offset)
     battery_voltage += *offset;  // Case 10: reading the invalid calibration address faults after the FPU has been used.
 }
 
-static void unpack_history(uint32_t count)
-{
-    volatile uint8_t readings[count];  // Case 12: the unchecked count moves SP outside SRAM.
-    readings[0] = 42;  // Case 12: this store uses the invalid stack. Exception entry also fails to save the frame.
-    result = readings[0];
-}
 
 static void run_demo(uint32_t request)
 {
@@ -123,7 +104,7 @@ static void run_demo(uint32_t request)
     case 8:  check_firmware_version(255); break;
     case 9:  sample_task(); break;
     case 10: measure_battery(2048, (const float *)capture_address); break;
-    case 12: unpack_history(record_count); break;
+
     default: result = 0xdeaddead; break;
     }
 }
@@ -135,23 +116,21 @@ uint32_t fault_ready(void)
     return trigger;
 }
 
-void toggle_led(){
-    GPIOA_ODR ^= (1U << 5); // Toggle LED
-    for( volatile uint32_t count = 0 ; count < 250000;count++);
-}
-
 int main(void)
 {
+
     enable_led();
+    enable_button();
     for (;;) {
         uint32_t request = fault_ready();
         if (request == 0){
             toggle_led();
+            counter++;
             continue; //restart loop
         }
 
         trigger = 0;
-        configure_faults(request);
+   //     configure_faults(request);
         run_demo(request);
 
     }

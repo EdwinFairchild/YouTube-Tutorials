@@ -1,6 +1,9 @@
-/* STM32G474RE fault tutorial, adapted from the BKPT HIL fault fixture. */
+/* Cortex-M fault tutorial, adapted from the BKPT HIL fault fixture.
+ * Uses only Arm system registers. Needs CFSR and the configurable fault handlers (M3, M4, M7, M33), so not M0/M0+/M23. */
 #include <stdint.h>
+#include "board.h"
 
+#define SCB_AIRCR  (*(volatile uint32_t *)0xE000ED0Cu)
 #define SCB_CCR    (*(volatile uint32_t *)0xE000ED14u)
 #define SCB_SHCSR  (*(volatile uint32_t *)0xE000ED24u)
 #define SCB_CPACR  (*(volatile uint32_t *)0xE000ED88u)
@@ -21,7 +24,27 @@ void configure_faults(uint32_t request)
 int main(void);
 extern uint32_t _sidata, _sdata, _edata, _sbss, _ebss, _estack;
 
-void Default_Handler(void) { for (;;) { } }
+void Request_Reset(void){
+    // VECTKEY and SYSRESETREQ, preserving the interrupt priority grouping.
+    SCB_AIRCR = 0x05FA0004u | (SCB_AIRCR & 0x00000700u);
+    for (;;) { }
+}
+// Requires a valid handler stack. Break at the first instruction to inspect the crash.
+void Default_Handler(void)
+{
+    uint32_t pressed_reads = 0;
+
+    // Debounce: require this many pressed reads in a row, not a fixed time interval.
+    while (pressed_reads < 100000u) {
+        if ((*button_idr & button_mask) != 0)
+            ++pressed_reads;
+        else
+            pressed_reads = 0;
+    }
+
+    Request_Reset();
+}
+
 
 void Reset_Handler(void) {
     uint32_t *src = &_sidata, *dst = &_sdata;

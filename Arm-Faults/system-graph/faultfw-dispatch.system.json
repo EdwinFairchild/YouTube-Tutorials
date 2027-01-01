@@ -26,7 +26,7 @@
           "restore": "run",
           "update": "run",
           "battery": "run",
-          "history": "run",
+
           "results": "result"
         }
       },
@@ -42,7 +42,7 @@
         { "id": "restore", "label": "Restore saved callback", "definition": { "id": "job_restore", "revision": "3" } },
         { "id": "update", "label": "Run firmware update", "definition": { "id": "job_update", "revision": "3" } },
         { "id": "battery", "label": "Measure battery voltage", "definition": { "id": "job_battery", "revision": "3" } },
-        { "id": "history", "label": "Unpack history buffer", "definition": { "id": "job_history", "revision": "3" } },
+
         { "id": "results", "label": "Shared results", "definition": { "id": "results", "revision": "3" } }
       ],
       "relations": [
@@ -56,13 +56,13 @@
         { "id": "case6", "role": "link", "kind": "functional_transfer", "from": { "slot": "dispatch", "contact": "case6" }, "to": { "slot": "restore", "contact": "in" }, "evidence": "main_c" },
         { "id": "case7", "role": "link", "kind": "functional_transfer", "from": { "slot": "dispatch", "contact": "case7" }, "to": { "slot": "update", "contact": "in" }, "evidence": "main_c" },
         { "id": "case10", "role": "link", "kind": "functional_transfer", "from": { "slot": "dispatch", "contact": "case10" }, "to": { "slot": "battery", "contact": "in" }, "evidence": "main_c" },
-        { "id": "case12", "role": "link", "kind": "functional_transfer", "from": { "slot": "dispatch", "contact": "case12" }, "to": { "slot": "history", "contact": "in" }, "evidence": "main_c" },
+
         { "id": "dispatch_default", "role": "link", "kind": "functional_transfer", "from": { "slot": "dispatch", "contact": "default" }, "to": { "slot": "results", "contact": "result" }, "evidence": "main_c" },
         { "id": "average_result", "role": "link", "kind": "functional_transfer", "from": { "slot": "average", "contact": "out" }, "to": { "slot": "results", "contact": "result" }, "evidence": "main_c" },
         { "id": "decode_result", "role": "link", "kind": "functional_transfer", "from": { "slot": "decode", "contact": "out" }, "to": { "slot": "results", "contact": "result" }, "evidence": "main_c" },
         { "id": "latest_result", "role": "link", "kind": "functional_transfer", "from": { "slot": "latest", "contact": "out" }, "to": { "slot": "results", "contact": "result" }, "evidence": "main_c" },
         { "id": "restore_result", "role": "link", "kind": "functional_transfer", "from": { "slot": "restore", "contact": "out" }, "to": { "slot": "results", "contact": "result" }, "evidence": "main_c" },
-        { "id": "history_result", "role": "link", "kind": "functional_transfer", "from": { "slot": "history", "contact": "out" }, "to": { "slot": "results", "contact": "result" }, "evidence": "main_c" },
+
         { "id": "battery_voltage", "role": "link", "kind": "functional_transfer", "from": { "slot": "battery", "contact": "out" }, "to": { "slot": "results", "contact": "voltage" }, "evidence": "main_c" },
         { "id": "log_entry", "role": "link", "kind": "functional_transfer", "from": { "slot": "log", "contact": "out" }, "to": { "slot": "results", "contact": "log" }, "evidence": "main_c" }
       ]
@@ -92,7 +92,7 @@
         { "id": "case7", "label": "case 7" },
         { "id": "case9", "label": "case 9 (sample_task)" },
         { "id": "case10", "label": "case 10" },
-        { "id": "case12", "label": "case 12" },
+
         { "id": "default", "label": "other: 0xdeaddead" }
       ],
       "slots": [],
@@ -188,18 +188,7 @@
       "slots": [],
       "relations": []
     },
-    {
-      "id": "job_history",
-      "revision": "3",
-      "label": "Unpack history buffer",
-      "display": { "kind": "job" },
-      "contacts": [
-        { "id": "in", "label": "record count" },
-        { "id": "out", "label": "first record" }
-      ],
-      "slots": [],
-      "relations": []
-    },
+
     {
       "id": "results",
       "revision": "3",

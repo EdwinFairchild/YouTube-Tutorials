@@ -118,8 +118,7 @@
         { "id": "restore", "label": "restore_callback()", "definition": { "id": "restore_callback", "revision": "1" } },
         { "id": "update", "label": "run_update()", "definition": { "id": "run_update", "revision": "1" } },
         { "id": "sample", "label": "sample_task()", "definition": { "id": "sample_task", "revision": "1" } },
-        { "id": "battery", "label": "measure_battery()", "definition": { "id": "measure_battery", "revision": "1" } },
-        { "id": "history", "label": "unpack_history()", "definition": { "id": "unpack_history", "revision": "1" } }
+        { "id": "battery", "label": "measure_battery()", "definition": { "id": "measure_battery", "revision": "1" } }
       ]
     },
     {
@@ -241,18 +240,7 @@
       "relations": [],
       "slots": []
     },
-    {
-      "id": "unpack_history",
-      "revision": "1",
-      "label": "unpack_history",
-      "display": { "kind": "function" },
-      "contacts": [
-        { "id": "count", "label": "count" },
-        { "id": "out", "label": "result" }
-      ],
-      "relations": [],
-      "slots": []
-    },
+
     {
       "id": "send_notification",
       "revision": "1",

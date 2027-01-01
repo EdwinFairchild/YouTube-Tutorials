@@ -2,11 +2,13 @@
 
 Three channels time out. The firmware skips each reading, then tries to average the batch. The debugger stops in an infinite loop shared by four fault handlers. **Which reading made it crash?**
 
-Start with case 2. Find the instruction, explain its operands, then change one reading and predict the result. Next compare cases 1 and 8 to see how the same bug reaches HardFault. Finish with case 12, where the processor couldn't save a reliable return address.
+Start with case 2. Find the instruction, explain its operands, then change one reading and predict the result. Next compare cases 1 and 8 to see how the same bug reaches HardFault.
 
 This walkthrough uses the **STM32G474 Cortex-M4F**. Other Cortex-M cores can have different fault registers and frame formats.
 
 Use a NUCLEO-G474RE with normal flash boot. The samples are simulated in RAM so every take is repeatable. The CPU faults are real. Use a board whose flash you can overwrite. Reserve shared hardware first. Set `trigger` at `fault_ready` to choose a case. The firmware clears the selection before each run.
+
+The LED blinks while the firmware waits for a case and freezes when one crashes. To recover, let the CPU run and hold the blue user button (B1, PC13) briefly. `Default_Handler` then resets the chip and the main loop starts again. The reset clears the fault registers and restores the RAM variables, so record your evidence first. The handler is ordinary C and requires a valid handler stack. To inspect the original SP, LR and other registers, stop at its very first instruction with `thbreak *Default_Handler`, before the compiler-generated prologue runs.
 
 ## Build and connect
 
@@ -19,6 +21,15 @@ cmake -S . -B build-windows/g474 -G Ninja "-DCMAKE_TOOLCHAIN_FILE=arm-none-eabi.
 cmake --build build-windows/g474
 arm-none-eabi-size build-windows/g474/faultfw-g474.elf
 ```
+
+This builds for the G474. The fault code uses only Arm system registers, so it also suits other Cortex-M3, M4, M7 and M33 chips. Cortex-M0, M0+ and M23 lack the fault registers used here. To build for the STM32G5 (Cortex-M33, TrustZone disabled), use a separate folder.
+
+```powershell
+cmake -S . -B build-windows/g5 -G Ninja "-DCMAKE_TOOLCHAIN_FILE=arm-none-eabi.cmake" -DFAULT_TARGET=g5
+cmake --build build-windows/g5
+```
+
+To add a chip, copy a file in `targets/` and set its CPU flags. Use `targets/board_none.c` if you don't need the LED or button. Set `FAULT_LINKER` if its memory doesn't match `fault.ld`. The recorded addresses and results below come from the G474, and the OpenOCD commands are for that chip. Expect different values on other chips.
 
 The CMake flags `-fno-inline` and `-fno-optimize-sibling-calls` keep the calls visible. Keep the ELF and source from the same build. To rehearse without a probe, use the [GDB launch command](#start-gdb-on-your-pc) and run just these commands offline.
 
@@ -116,7 +127,7 @@ p/x ($cfsr & 0x3838)
 |---|---|
 | Which handler is running? | The live PC points into `Default_Handler`. The low nine bits of ICSR give **6**, UsageFault. |
 | Why did the divide trap? | The CCR check gives `0x10`. Bit 4 enables the integer divide-by-zero trap. CFSR gives `0x02000000`, bit 25 (DIVBYZERO). |
-| Can I read a frame? | `CFSR & 0x3838` is zero here. If any of these frame save, restore or floating-point preservation flags are set, investigate that failure first. See case 12. |
+| Can I read a frame? | `CFSR & 0x3838` is zero here. If any of these frame save, restore or floating-point preservation flags are set, investigate that failure first; do not assume the frame is reliable. |
 
 ### Find the exception frame
 
@@ -164,7 +175,7 @@ info registers r5 r6
 bt
 ```
 
-On our G474 the saved PC was **0x08000074**. GDB decoded `udiv r0, r6, r5` and resolved it to [main.c line 47](main.c#L47), `return total / valid;`. Read the instruction as `r0 = r6 / r5`. R5 is the divisor. R5 and R6 are outside the eight saved words, but we stopped before any handler instruction could change them. Use the operands from your own disassembly if the build differs.
+On our G474 the saved PC was **0x08000074**. GDB decoded `udiv r0, r6, r5` and resolved it to [main.c](main.c), `return total / valid;`. Read the instruction as `r0 = r6 / r5`. R5 is the divisor. R5 and R6 are outside the eight saved words, but we stopped before any handler instruction could change them. Use the operands from your own disassembly if the build differs.
 
 If a tool highlights the closing brace, run `disassemble /s sensor_read_average`. Multiple source lines can map to the same instruction address.
 
@@ -224,40 +235,6 @@ Both runs call `check_firmware_version(255)`. In this build `__builtin_trap()` e
 
 To verify the instruction yourself, repeat the [frame checks](#find-the-exception-frame) at each stop using the current LR and stack pointers. Run `x/i $site`. Both saved PCs should land on the same `udf`. Recalculate `$site` each time because GDB keeps convenience variables across target resets.
 
-## When the fault destroys the evidence
-
-A history packet claims 16 MiB of readings. The decoder trusts the count and allocates a variable-length array on a tiny stack.
-
-```gdb
-monitor reset halt
-maintenance flush register-cache
-thbreak *fault_ready
-continue
-set variable trigger = 12
-thbreak *Default_Handler
-continue
-x/wx 0xe000ed28
-info registers msp lr
-p/x record_count
-```
-
-CFSR was **0x9600**. Alongside the data error flags, bit 12 (STKERR) says a bus error occurred while saving the exception frame. MSP was **0x1f002fc0**, outside SRAM. **Stop the unwind here.** The processor can adjust SP even if the writes fail. To find the bug, replay before the stack allocation.
-
-```gdb
-monitor reset halt
-maintenance flush register-cache
-thbreak *fault_ready
-continue
-set variable trigger = 12
-thbreak *unpack_history
-continue
-p/d count
-info registers r0 sp
-list unpack_history
-disassemble unpack_history
-```
-
-At entry R0 holds the incoming count, `0x01000000`. Each element is one byte. The array alone needs 16 MiB, while the linker gives this entire image just 12 KiB of RAM. Find the instruction that subtracts the rounded size from SP. Reset before executing it again. Validate the declared size against both the received payload and a bounded destination.
 
 ## More cases to investigate
 
@@ -275,7 +252,17 @@ Use the reset and trigger sequence above for each run. Read the active exception
 | 8 | The same version check runs with configurable faults disabled | HardFault. HFSR.FORCED at 0xe000ed2c, underlying UNDEFINSTR in CFSR |
 | 9 | sample_task consumes a bad buffer on a worker stack | Precise BusFault. For the PSP take set up the worker stack as below |
 | 10 | measure_battery applies a bad calibration pointer after floating-point math | BusFault, extended FP frame, EXC_RETURN 0xffffffe9 |
-| 12 | unpack_history trusts a corrupt record count | BusFault during stacking, frame unreliable |
+
+
+On our STM32G5 (Cortex-M33), cases 2, 4, 5, 8 and 10 were checked. These results differed from the table.
+
+| Trigger | What the G5 showed |
+|---|---|
+| 5 | **Precise** BusFault, CFSR 0x8200, BFAR 0x20100000. The saved PC is the store itself, so the imprecise fault comparison below needs the G474 |
+| 10 | EXC_RETURN 0xffffffa8 |
+
+
+For the basic frames, EXC_RETURN was 0xffffffb8. Bits 2 and 4 have the same meaning.
 
 ### Compare a bad read and a bad write
 
@@ -300,6 +287,6 @@ For case 9 only, at the entry breakpoint on `fault_ready`, enter `set $psp = (un
 
 In GDB run `monitor reset halt`, `disconnect`, then `quit`. Stop OpenOCD with Ctrl+C. Open the project folder in Studio and select the G474 probe and the same ELF. Start the session and stop at fault_ready. Enable UsageFault catch in **Fault Analyzer**. In **Call Stack**, add trigger as an expression, set it to 2 and continue. Follow the recovered PC to the division. Select sensor_read_average and show the zero count next to the three timeouts.
 
-For case 12 restart, disable vector catch, set a breakpoint on Default_Handler, write 12 at fault_ready and continue. Compare the stacking flag and frame confidence with the clean sensor case. Disconnect and release the probe when finished.
+Disconnect and release the probe when finished.
 
 For the hardware rules behind these checks, see ST's [exception entry and return](https://www.st.com/resource/en/programming_manual/DM00046982-.pdf#page=43) and [fault status registers](https://www.st.com/resource/en/programming_manual/DM00046982-.pdf#page=237).
