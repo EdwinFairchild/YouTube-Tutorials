@@ -1,0 +1,99 @@
+{
+  "schema": "bkpt.system-view.v1",
+  "graph": "sensor-node.system.json",
+  "aliases": [],
+  "groups": [],
+  "hidden": [],
+  "diagrams": [
+    {
+      "id": "sensor-node-loop",
+      "kind": "state",
+      "label": "Sensor Node loop",
+      "subject": "root",
+      "nodes": [
+        {
+          "id": "initialize",
+          "label": "Initialize",
+          "role": "initial",
+          "at": {
+            "path": "main.c",
+            "line": 122,
+            "symbol": "main"
+          }
+        },
+        {
+          "id": "wait",
+          "label": "Wait for request — fault_ready()",
+          "at": {
+            "path": "main.c",
+            "line": 114,
+            "symbol": "fault_ready"
+          }
+        },
+        {
+          "id": "handle",
+          "label": "Handle request — run_demo()",
+          "at": {
+            "path": "main.c",
+            "line": 91,
+            "symbol": "run_demo"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "ready",
+          "from": "initialize",
+          "to": "wait",
+          "label": "Ready",
+          "at": {
+            "path": "main.c",
+            "line": 124,
+            "symbol": "main"
+          }
+        },
+        {
+          "id": "idle",
+          "from": "wait",
+          "to": "wait",
+          "label": "No request: blink LED",
+          "at": {
+            "path": "main.c",
+            "line": 127,
+            "symbol": "main"
+          }
+        },
+        {
+          "id": "request",
+          "from": "wait",
+          "to": "handle",
+          "label": "Request received",
+          "at": {
+            "path": "main.c",
+            "line": 132,
+            "symbol": "main"
+          }
+        },
+        {
+          "id": "complete",
+          "from": "handle",
+          "to": "wait",
+          "label": "Operation returned",
+          "at": {
+            "path": "main.c",
+            "line": 135,
+            "symbol": "main"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "path": "main.c",
+          "sha256": "5a46d8f1fe6a5913424d7514eb1cff8098861bc6bc61213d8e8c3713c215c5f7"
+        }
+      ],
+      "by": "d796a364-862d-4d86-9abf-152fe3285cc2",
+      "why": "Re-read main.c: target fault_ready at its definition for request polling and run_demo at its definition for request handling; initialization and loop transitions remain inline in main."
+    }
+  ]
+}

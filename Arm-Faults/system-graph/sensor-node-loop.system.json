@@ -1,0 +1,187 @@
+{
+  "schema": "bkpt.system-design.v1",
+  "name": "Sensor Node",
+  "root": {
+    "id": "root",
+    "revision": "1"
+  },
+  "definitions": [
+    {
+      "id": "root",
+      "revision": "1",
+      "label": "Sensor Node",
+      "display": {
+        "description": "A simulated sensor node blinks while idle and runs one task per request.",
+        "stages": [
+          {
+            "id": "startup",
+            "label": "Startup"
+          },
+          {
+            "id": "idle",
+            "label": "Idle loop"
+          },
+          {
+            "id": "dispatch",
+            "label": "On request"
+          }
+        ],
+        "stage_of": {
+          "initialize": "startup",
+          "wait": "idle",
+          "handle": "dispatch"
+        }
+      },
+      "slots": [
+        {
+          "id": "initialize",
+          "definition": {
+            "id": "initialize",
+            "revision": "1"
+          }
+        },
+        {
+          "id": "wait",
+          "definition": {
+            "id": "wait",
+            "revision": "1"
+          }
+        },
+        {
+          "id": "handle",
+          "definition": {
+            "id": "handle",
+            "revision": "1"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "id": "initialized",
+          "role": "link",
+          "kind": "functional_transfer",
+          "from": {
+            "slot": "initialize",
+            "contact": "done"
+          },
+          "to": {
+            "slot": "wait",
+            "contact": "enter"
+          },
+          "evidence": "main"
+        },
+        {
+          "id": "idle",
+          "role": "link",
+          "kind": "functional_transfer",
+          "from": {
+            "slot": "wait",
+            "contact": "idle"
+          },
+          "to": {
+            "slot": "wait",
+            "contact": "enter"
+          },
+          "evidence": "main"
+        },
+        {
+          "id": "requested",
+          "role": "link",
+          "kind": "functional_transfer",
+          "from": {
+            "slot": "wait",
+            "contact": "request"
+          },
+          "to": {
+            "slot": "handle",
+            "contact": "request"
+          },
+          "evidence": "main"
+        },
+        {
+          "id": "completed",
+          "role": "link",
+          "kind": "functional_transfer",
+          "from": {
+            "slot": "handle",
+            "contact": "done"
+          },
+          "to": {
+            "slot": "wait",
+            "contact": "enter"
+          },
+          "evidence": "main"
+        }
+      ]
+    },
+    {
+      "id": "initialize",
+      "revision": "1",
+      "label": "Initialize",
+      "display": {
+        "description": "Set up the LED and button once at startup."
+      },
+      "contacts": [
+        {
+          "id": "done",
+          "label": "Ready to poll",
+          "access": "logical"
+        }
+      ]
+    },
+    {
+      "id": "wait",
+      "revision": "1",
+      "label": "Wait for request",
+      "display": {
+        "description": "Read the request number. If it is zero, toggle the LED, increment the idle counter and poll again."
+      },
+      "contacts": [
+        {
+          "id": "enter",
+          "label": "Check for a request",
+          "access": "logical"
+        },
+        {
+          "id": "idle",
+          "label": "Blink and check again",
+          "access": "logical"
+        },
+        {
+          "id": "request",
+          "label": "Send request number",
+          "access": "logical"
+        }
+      ]
+    },
+    {
+      "id": "handle",
+      "revision": "1",
+      "label": "Handle request",
+      "display": {
+        "description": "Clear the pending request and run one task, such as averaging sensor readings or measuring the battery."
+      },
+      "contacts": [
+        {
+          "id": "request",
+          "label": "Select task by number",
+          "access": "logical"
+        },
+        {
+          "id": "done",
+          "label": "Task returned",
+          "access": "logical"
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "main": {
+      "origin": "inference",
+      "review": "unreviewed",
+      "source": "main.c",
+      "locator": "main.c:122-123 setup, 114-117 and 125-130 polling, 132-133 dispatch, 91-110 task selection",
+      "sha256": "5a46d8f1fe6a5913424d7514eb1cff8098861bc6bc61213d8e8c3713c215c5f7"
+    }
+  }
+}

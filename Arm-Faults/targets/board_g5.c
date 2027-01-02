@@ -37,7 +37,7 @@ void toggle_led(void)
     GPIOB_ODR ^= (1U << 15); // Toggle LED
     GPIOG_ODR ^= (1U << 3);
     led_on = (GPIOG_ODR >> 3) & 1U;
-    for (volatile uint32_t count = 0; count < 250000; count++);
+    for (volatile uint32_t count = 0; count < 1000000; count++);
 }
 
 void enable_button(void)

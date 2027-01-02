@@ -54,7 +54,7 @@ static void check_firmware_version(unsigned version)
     // Case 1: undefined instruction.
     // Case 8: UsageFault is disabled, so it escalates to HardFault.
     if (version > 3)
-        __builtin_trap();  //this is a built in function to  trigger halt
+        __builtin_trap();  //this is a built in function to  trigger undefined instruction
 }
 
 static void send_notification(void)
@@ -130,7 +130,6 @@ int main(void)
         }
 
         trigger = 0;
-   //     configure_faults(request);
         run_demo(request);
 
     }
