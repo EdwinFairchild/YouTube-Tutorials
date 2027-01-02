@@ -1,0 +1,3 @@
+# Preserve the bytes used for the Sensor Node source and flow checks.
+/main.c text eol=lf
+system-graph/sensor-node-loop.system.json text eol=lf

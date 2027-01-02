@@ -1,0 +1,71 @@
+{
+  "schema": "bkpt.system-links.v1",
+  "design": "sensor-node-loop.system.json",
+  "firmware": [],
+  "links": [
+    {
+      "id": "link-2479b4dd",
+      "subject": {
+        "occurrence": "root/wait"
+      },
+      "role": "implements",
+      "target": {
+        "path": "main.c",
+        "symbol": "fault_ready",
+        "sha256": "5a46d8f1fe6a5913424d7514eb1cff8098861bc6bc61213d8e8c3713c215c5f7"
+      },
+      "evidence": "ev-7c131bb4"
+    },
+    {
+      "id": "link-524ddd8d",
+      "subject": {
+        "occurrence": "root/handle"
+      },
+      "role": "implements",
+      "target": {
+        "path": "main.c",
+        "symbol": "run_demo",
+        "sha256": "5a46d8f1fe6a5913424d7514eb1cff8098861bc6bc61213d8e8c3713c215c5f7"
+      },
+      "evidence": "ev-ae8e0868"
+    },
+    {
+      "id": "link-d1d077a9",
+      "subject": {
+        "occurrence": "root/initialize"
+      },
+      "role": "implements",
+      "target": {
+        "path": "main.c",
+        "symbol": "main",
+        "sha256": "5a46d8f1fe6a5913424d7514eb1cff8098861bc6bc61213d8e8c3713c215c5f7"
+      },
+      "evidence": "ev-adc20aee"
+    }
+  ],
+  "functions": [],
+  "evidence": {
+    "ev-7c131bb4": {
+      "origin": "inference",
+      "review": "accepted",
+      "source": "agent",
+      "locator": "main.c:114-117 defines fault_ready(), which reads the pending request. main.c:125 calls it from the wait loop. Link this specific function, not main() or the complete collection of helpers."
+    },
+    "ev-ae8e0868": {
+      "origin": "inference",
+      "review": "accepted",
+      "source": "agent",
+      "locator": "main.c:91-110 defines run_demo(request), which dispatches the selected request. main.c:133 invokes it. Associate this box only with run_demo(), not with each helper function."
+    },
+    "ev-adc20aee": {
+      "origin": "inference",
+      "review": "accepted",
+      "source": "agent",
+      "locator": "main.c:119-123 defines main() and performs LED/button initialization at lines 122-123. There is no separate initialization function. This is the only box associated with main()."
+    }
+  },
+  "flow_review": {
+    "design_sha256": "7a6cb04d5284e88e7a6047dd93482bb4725b855fdccf1abe432ed8b1405d00bd",
+    "fingerprint": "48ed7ad36382ba15ed51125056bd6709dabb846e2f333239b1297071433e8f31"
+  }
+}

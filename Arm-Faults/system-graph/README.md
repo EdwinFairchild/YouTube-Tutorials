@@ -1,6 +1,6 @@
 # Sensor Node
 
-Open `sensor-node-loop.system.json`.
+Open the `Arm-Faults` folder in Studio, then open `system-graph/sensor-node-loop.system.json`. The links use paths relative to that folder.
 
 **Initialize → Wait for request → Handle request → Wait**
 
@@ -11,7 +11,7 @@ Each state has exactly one symbol-specific source association, with no source as
 - **Wait for request** → `fault_ready()` in `main.c:114`.
 - **Handle request** → `run_demo()` in `main.c:91`.
 
-Accept these three links in **Review proposals**. There are no helper-function memberships, nested modules, or separate diagrams. Symbol targets are recorded explicitly; Studio controls how its source navigation presents them.
+The accepted function links travel with the design in `sensor-node-loop.system.links.json`. Open a function from its state to see its code, callers and callees. Git review notes and checkmarks stay local.
 Injected faults are omitted; completion means the selected operation returned normally.
 
 Regenerate: `python system-graph/generate_sensor_node.py`

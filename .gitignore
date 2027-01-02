@@ -33,6 +33,7 @@ build.ninja
 Thumbs.db
 Desktop.ini
 
-# Local review state and links tied to the original checkout
+# Personal review state and links for retired tutorial graphs
 *.system.bkpt-changes.json
-/Arm-Faults/system-graph/*.system.links.json
+/Arm-Faults/system-graph/faultfw-dispatch.system.links.json
+/Arm-Faults/system-graph/sensor-node.system.links.json
